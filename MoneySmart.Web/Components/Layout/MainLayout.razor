@@ -1,0 +1,32 @@
+@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+
+<div class="app-container">
+    <nav class="sidebar">
+        <div class="brand">
+            <h2>MoneySmart</h2>
+        </div>
+        <AuthorizeView>
+            <Authorized>
+                <ul class="nav-links">
+                    <li><a href="/">Dashboard</a></li>
+                    <li><a href="/transactions">Transactions</a></li>
+                    <li><a href="/budgets">Budgets</a></li>
+                    <li><a href="/recurring">Recurring</a></li>
+                </ul>
+                <div class="nav-footer">
+                    <a href="/logout">Sign Out</a>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <ul class="nav-links">
+                    <li><a href="/login">Sign In</a></li>
+                    <li><a href="/register">Register</a></li>
+                </ul>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+    <main class="content">
+        @Body
+    </main>
+</div>

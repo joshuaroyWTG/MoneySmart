@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="MoneySmart.Shared/MoneySmart.Shared.csproj" />
+  <Project Path="MoneySmart.Auth.Api/MoneySmart.Auth.Api.csproj" />
+  <Project Path="MoneySmart.Transactions.Api/MoneySmart.Transactions.Api.csproj" />
+  <Project Path="MoneySmart.Budgets.Api/MoneySmart.Budgets.Api.csproj" />
+  <Project Path="MoneySmart.Gateway/MoneySmart.Gateway.csproj" />
+  <Project Path="MoneySmart.Web/MoneySmart.Web.csproj" />
+  <Project Path="MoneySmart.Auth.Tests/MoneySmart.Auth.Tests.csproj" />
+  <Project Path="MoneySmart.Transactions.Tests/MoneySmart.Transactions.Tests.csproj" />
+  <Project Path="MoneySmart.Budgets.Tests/MoneySmart.Budgets.Tests.csproj" />
+</Solution>

@@ -1,0 +1,120 @@
+@page "/budgets"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using MoneySmart.Shared.Models.Budgets
+@using MoneySmart.Web.Services
+@inject ApiClient Api
+
+<div class="page-header">
+    <h3>Budgets</h3>
+    <a href="/budgets/create" class="btn btn-primary">Create Budget</a>
+</div>
+
+@if (_loading)
+{
+    <p>Loading...</p>
+}
+else if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="error-message">@_errorMessage</div>
+}
+else if (_budgets == null || !_budgets.Any())
+{
+    <p>No budgets yet. Create your first one!</p>
+}
+else
+{
+    <div class="budget-grid">
+        @foreach (var budget in _budgets)
+        {
+            <div class="card budget-card">
+                <div class="budget-header">
+                    <h4>@budget.Name</h4>
+                    <span class="budget-period">@GetMonthName(budget.Month) @budget.Year</span>
+                </div>
+                <div class="budget-progress">
+                    <div class="progress-bar">
+                        <div class="progress-fill @GetProgressClass(budget.UsagePercentage)" style="width: @Math.Min(budget.UsagePercentage, 100)%"></div>
+                    </div>
+                    <span class="progress-text">@budget.UsagePercentage.ToString("F1")%</span>
+                </div>
+                <div class="budget-details">
+                    <p>Limit: @budget.TotalLimit.ToString("C")</p>
+                    <p>Spent: @budget.TotalSpent.ToString("C")</p>
+                    <p>Remaining: @budget.RemainingAmount.ToString("C")</p>
+                </div>
+                @if (budget.Items.Any())
+                {
+                    <table class="data-table compact">
+                        <thead>
+                            <tr><th>Category</th><th>Limit</th><th>Spent</th><th>%</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in budget.Items)
+                            {
+                                <tr>
+                                    <td>@item.Category</td>
+                                    <td>@item.Limit.ToString("C")</td>
+                                    <td>@item.Spent.ToString("C")</td>
+                                    <td>@item.UsagePercentage.ToString("F0")%</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                <button class="btn btn-danger btn-sm" style="margin-top: 0.5rem;" @onclick="() => DeleteBudget(budget.Id)">Delete</button>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<BudgetResponse>? _budgets;
+    private string? _errorMessage;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadBudgets();
+    }
+
+    private async Task LoadBudgets()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _budgets = await Api.GetAsync<List<BudgetResponse>>("/api/budgets");
+        }
+        catch
+        {
+            _errorMessage = "Couldn't load budgets right now.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task DeleteBudget(Guid id)
+    {
+        try
+        {
+            await Api.DeleteAsync($"/api/budgets/{id}");
+            await LoadBudgets();
+        }
+        catch
+        {
+            _errorMessage = "Couldn't delete that budget.";
+        }
+    }
+
+    private static string GetMonthName(int month) => new DateTime(2000, month, 1).ToString("MMMM");
+
+    private static string GetProgressClass(double percentage) => percentage switch
+    {
+        > 90 => "danger",
+        > 70 => "warning",
+        _ => "safe"
+    };
+}

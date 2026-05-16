@@ -1,0 +1,65 @@
+.app-container {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 240px;
+    background-color: #1a1a2e;
+    color: #eee;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.brand h2 {
+    color: #4ecca3;
+    margin: 0 0 2rem 0;
+    font-size: 1.5rem;
+}
+
+.nav-links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    flex: 1;
+}
+
+.nav-links li {
+    margin-bottom: 0.5rem;
+}
+
+.nav-links a {
+    color: #ccc;
+    text-decoration: none;
+    padding: 0.6rem 1rem;
+    display: block;
+    border-radius: 6px;
+    transition: background 0.2s;
+}
+
+.nav-links a:hover {
+    background-color: #16213e;
+    color: #4ecca3;
+}
+
+.nav-footer {
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid #333;
+}
+
+.nav-footer a {
+    color: #999;
+    text-decoration: none;
+}
+
+.nav-footer a:hover {
+    color: #e74c3c;
+}
+
+.content {
+    flex: 1;
+    padding: 2rem;
+    background-color: #f5f6fa;
+}

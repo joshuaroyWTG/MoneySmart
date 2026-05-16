@@ -1,0 +1,118 @@
+@page "/budgets/create"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using MoneySmart.Shared.Models.Budgets
+@using MoneySmart.Shared.Enums
+@using MoneySmart.Web.Services
+@inject ApiClient Api
+@inject NavigationManager Navigation
+
+<h3>Create Budget</h3>
+
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="error-message">@_errorMessage</div>
+}
+
+<div class="card">
+    <EditForm Model="_model" OnValidSubmit="HandleSubmit" FormName="CreateBudgetForm">
+        <div class="form-group">
+            <label>Budget Name</label>
+            <InputText @bind-Value="_model.Name" class="form-input" />
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Month</label>
+                <InputNumber @bind-Value="_model.Month" class="form-input" />
+            </div>
+            <div class="form-group">
+                <label>Year</label>
+                <InputNumber @bind-Value="_model.Year" class="form-input" />
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Total Limit</label>
+            <InputNumber @bind-Value="_model.TotalLimit" class="form-input" />
+        </div>
+
+        @* budget items UI is kind of clunky, revisit later *@
+        <h4>Budget Items</h4>
+        @for (var i = 0; i < _model.Items.Count; i++)
+        {
+            var index = i;
+            <div class="form-row budget-item-row">
+                <div class="form-group">
+                    <label>Category</label>
+                    <InputSelect @bind-Value="_model.Items[index].Category" class="form-input">
+                        @foreach (var category in Enum.GetValues<TransactionCategory>())
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </InputSelect>
+                </div>
+                <div class="form-group">
+                    <label>Limit</label>
+                    <InputNumber @bind-Value="_model.Items[index].Limit" class="form-input" />
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" @onclick="() => RemoveItem(index)">Remove</button>
+            </div>
+        }
+        <button type="button" class="btn btn-sm" @onclick="AddItem">Add Item</button>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" disabled="@_loading">Create</button>
+            <a href="/budgets" class="btn">Cancel</a>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    private CreateBudgetRequest _model = new()
+    {
+        Month = DateTime.Today.Month,
+        Year = DateTime.Today.Year,
+        Items = [new CreateBudgetItemRequest { Category = TransactionCategory.Food, Limit = 100 }]
+    };
+
+    private string? _errorMessage;
+    private bool _loading;
+
+    private void AddItem()
+    {
+        _model.Items.Add(new CreateBudgetItemRequest { Category = TransactionCategory.Other, Limit = 50 });
+    }
+
+    private void RemoveItem(int index)
+    {
+        if (_model.Items.Count > 1)
+        {
+            _model.Items.RemoveAt(index);
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        try
+        {
+            var response = await Api.PostRawAsync("/api/budgets", _model);
+            if (response.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/budgets");
+            }
+            else
+            {
+                _errorMessage = "Failed to create budget.";
+            }
+        }
+        catch
+        {
+            _errorMessage = "Unable to connect to the server.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

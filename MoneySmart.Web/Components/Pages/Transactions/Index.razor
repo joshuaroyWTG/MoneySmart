@@ -1,0 +1,114 @@
+@page "/transactions"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using MoneySmart.Shared.Models.Transactions
+@using MoneySmart.Shared.Enums
+@using MoneySmart.Shared.Models
+@using MoneySmart.Web.Services
+@inject ApiClient Api
+
+<div class="page-header">
+    <h3>Transactions</h3>
+    <a href="/transactions/create" class="btn btn-primary">Add Transaction</a>
+</div>
+
+@* TODO: add search/filter *@
+
+@if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="error-message">@_errorMessage</div>
+}
+
+@if (_loading)
+{
+    <p>Loading...</p>
+}
+else if (_transactions == null || !_transactions.Items.Any())
+{
+    <p>No transactions yet. Add your first one!</p>
+}
+else
+{
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var transaction in _transactions.Items)
+            {
+                <tr>
+                    <td>@transaction.Date.ToString("yyyy-MM-dd")</td>
+                    <td>@transaction.Description</td>
+                    <td>@transaction.Category</td>
+                    <td class="@(transaction.Type == TransactionType.Income ? "text-green" : "text-red")">@transaction.Type</td>
+                    <td class="@(transaction.Type == TransactionType.Income ? "text-green" : "text-red")">@transaction.Amount.ToString("C")</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm" @onclick="() => DeleteTransaction(transaction.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="pagination">
+        @if (_transactions.HasPreviousPage)
+        {
+            <button class="btn btn-sm" @onclick="() => LoadPage(_currentPage - 1)">Previous</button>
+        }
+        <span>Page @_transactions.Page of @_transactions.TotalPages</span>
+        @if (_transactions.HasNextPage)
+        {
+            <button class="btn btn-sm" @onclick="() => LoadPage(_currentPage + 1)">Next</button>
+        }
+    </div>
+}
+
+@code {
+    private PaginatedResponse<TransactionResponse>? _transactions;
+    private string? _errorMessage;
+    private bool _loading = true;
+    private int _currentPage = 1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPage(1);
+    }
+
+    private async Task LoadPage(int page)
+    {
+        _loading = true;
+        _currentPage = page;
+        _errorMessage = null;
+
+        try
+        {
+            _transactions = await Api.GetAsync<PaginatedResponse<TransactionResponse>>($"/api/transactions?page={page}&pageSize=20");
+        }
+        catch (HttpRequestException)
+        {
+            _errorMessage = "Couldn't load transactions right now.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task DeleteTransaction(Guid id)
+    {
+        try
+        {
+            await Api.DeleteAsync($"/api/transactions/{id}");
+            await LoadPage(_currentPage);
+        }
+        catch
+        {
+        }
+    }
+}

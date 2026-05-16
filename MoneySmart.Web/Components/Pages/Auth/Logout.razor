@@ -1,0 +1,14 @@
+@page "/logout"
+@using MoneySmart.Web.Services
+@inject ApiClient Api
+@inject AuthStateProvider AuthState
+@inject NavigationManager Navigation
+
+@code {
+    protected override void OnInitialized()
+    {
+        Api.ClearTokens();
+        AuthState.NotifyAuthenticationChanged();
+        Navigation.NavigateTo("/login");
+    }
+}

@@ -1,0 +1,70 @@
+@page "/login"
+@using MoneySmart.Shared.Models.Auth
+@using MoneySmart.Web.Services
+@inject ApiClient Api
+@inject AuthStateProvider AuthState
+@inject NavigationManager Navigation
+
+<div class="auth-form">
+    <h3>Sign In</h3>
+
+    @if (!string.IsNullOrEmpty(_errorMessage))
+    {
+        <div class="error-message">@_errorMessage</div>
+    }
+
+    <EditForm Model="_model" OnValidSubmit="HandleLogin" FormName="LoginForm">
+        <div class="form-group">
+            <label>Email</label>
+            <InputText @bind-Value="_model.Email" class="form-input" />
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <InputText @bind-Value="_model.Password" type="password" class="form-input" />
+        </div>
+        <button type="submit" class="btn btn-primary" disabled="@_loading">
+            @(_loading ? "Signing in..." : "Sign In")
+        </button>
+    </EditForm>
+
+    <p class="auth-link">Don't have an account? <a href="/register">Register</a></p>
+</div>
+
+@code {
+    private LoginRequest _model = new();
+    private string? _errorMessage;
+    private bool _loading;
+
+    private async Task HandleLogin()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        try
+        {
+            var response = await Api.PostRawAsync("/api/auth/login", _model);
+            if (response.IsSuccessStatusCode)
+            {
+                var auth = await response.Content.ReadFromJsonAsync<AuthResponse>();
+                if (auth != null)
+                {
+                    Api.SetTokens(auth.AccessToken, auth.RefreshToken);
+                    AuthState.NotifyAuthenticationChanged();
+                    Navigation.NavigateTo("/");
+                }
+            }
+            else
+            {
+                _errorMessage = "Invalid email or password";
+            }
+        }
+        catch
+        {
+            _errorMessage = "Unable to connect to the server.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

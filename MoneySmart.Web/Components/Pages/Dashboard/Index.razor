@@ -1,0 +1,88 @@
+@page "/"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using MoneySmart.Shared.Models.Budgets
+@using MoneySmart.Shared.Models.Transactions
+@using MoneySmart.Web.Services
+@inject ApiClient Api
+
+<h3>Dashboard</h3>
+
+@if (_loading)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="dashboard-grid">
+        <div class="card stat-card income">
+            <h4>Total Income</h4>
+            <p class="stat-value">@(_summary?.TotalIncome.ToString("C") ?? "$0.00")</p>
+        </div>
+        <div class="card stat-card expenses">
+            <h4>Total Expenses</h4>
+            <p class="stat-value">@(_summary?.TotalExpenses.ToString("C") ?? "$0.00")</p>
+        </div>
+        <div class="card stat-card balance">
+            <h4>Net Balance</h4>
+            <p class="stat-value">@(_summary?.NetBalance.ToString("C") ?? "$0.00")</p>
+        </div>
+        <div class="card stat-card transactions">
+            <h4>Transactions</h4>
+            <p class="stat-value">@(_summary?.TransactionCount ?? 0)</p>
+        </div>
+    </div>
+
+    @if (_summary?.ExpensesByCategory.Any() == true)
+    {
+        <div class="card" style="margin-top: 1.5rem;">
+            <h4>Expenses by Category</h4>
+            <table class="data-table">
+                <thead>
+                    <tr><th>Category</th><th>Amount</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var category in _summary.ExpensesByCategory.OrderByDescending(item => item.Value))
+                    {
+                        <tr>
+                            <td>@category.Key</td>
+                            <td>@category.Value.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (_budgetOverview != null && _budgetOverview.ActiveBudgets > 0)
+    {
+        <div class="card" style="margin-top: 1.5rem;">
+            <h4>Budget Overview</h4>
+            <p>Active Budgets: @_budgetOverview.ActiveBudgets</p>
+            <p>Total Budgeted: @_budgetOverview.TotalBudgeted.ToString("C")</p>
+            <p>Total Spent: @_budgetOverview.TotalSpent.ToString("C")</p>
+            <p>Remaining: @_budgetOverview.TotalRemaining.ToString("C")</p>
+        </div>
+    }
+}
+
+@code {
+    private TransactionSummaryResponse? _summary;
+    private BudgetOverviewResponse? _budgetOverview;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _summary = await Api.GetAsync<TransactionSummaryResponse>("/api/transactions/summary");
+            _budgetOverview = await Api.GetAsync<BudgetOverviewResponse>("/api/budgets/overview");
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

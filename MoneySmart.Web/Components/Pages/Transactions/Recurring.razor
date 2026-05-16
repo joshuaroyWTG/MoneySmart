@@ -1,0 +1,111 @@
+@page "/recurring"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using MoneySmart.Shared.Models.Transactions
+@using MoneySmart.Shared.Enums
+@using MoneySmart.Web.Services
+@inject ApiClient Api
+
+<h3>Recurring Transactions</h3>
+
+@if (_loading)
+{
+    <p>Loading...</p>
+}
+else if (!string.IsNullOrEmpty(_errorMessage))
+{
+    <div class="error-message">@_errorMessage</div>
+}
+else if (_items == null || !_items.Any())
+{
+    <p>No recurring transactions set up.</p>
+}
+else
+{
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th>Amount</th>
+                <th>Category</th>
+                <th>Frequency</th>
+                <th>Next</th>
+                <th>Active</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in _items)
+            {
+                <tr>
+                    <td>@item.Description</td>
+                    <td class="@(item.Type == TransactionType.Income ? "text-green" : "text-red")">@item.Amount.ToString("C")</td>
+                    <td>@item.Category</td>
+                    <td>@item.Frequency</td>
+                    <td>@item.NextOccurrence.ToString("yyyy-MM-dd")</td>
+                    <td>@(item.IsActive ? "Yes" : "No")</td>
+                    <td>
+                        @* this feels hacky but works *@
+                        <button class="btn btn-sm" @onclick="() => Toggle(item.Id)">Toggle</button>
+                        <button class="btn btn-danger btn-sm" @onclick="() => Delete(item.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<RecurringTransactionResponse>? _items;
+    private string? _errorMessage;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        _loading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _items = await Api.GetAsync<List<RecurringTransactionResponse>>("/api/recurring-transactions");
+        }
+        catch
+        {
+            _errorMessage = "Failed to load";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task Toggle(Guid id)
+    {
+        try
+        {
+            await Api.PostRawAsync($"/api/recurring-transactions/{id}/toggle", new { });
+            await Load();
+        }
+        catch
+        {
+            _errorMessage = "Failed to load";
+        }
+    }
+
+    private async Task Delete(Guid id)
+    {
+        try
+        {
+            await Api.DeleteAsync($"/api/recurring-transactions/{id}");
+            await Load();
+        }
+        catch
+        {
+            _errorMessage = "Failed to load";
+        }
+    }
+}
